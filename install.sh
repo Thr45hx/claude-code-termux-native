@@ -78,7 +78,9 @@ cp "$SRC_DIR/fix_resolv.c" "$build/fix_resolv.c"
 (
   cd "$build"
   clang --target=aarch64-linux-gnu -fPIC -O2 -fno-stack-protector -c fix_resolv.c -o fix_resolv.o
-  "$GL/bin/ld" -shared -o libclaude-resolvfix.so fix_resolv.o -L"$GL/lib" -l:libc.so.6 -l:libdl.so.2
+  # Without LD_PRELOAD: Termux preloads a bionic library that needs "libc.so". glibc's loader then
+  # finds its own libc.so, a text linker script, and dies with "invalid ELF header".
+  env -u LD_PRELOAD "$GL/bin/ld" -shared -o libclaude-resolvfix.so fix_resolv.o -L"$GL/lib" -l:libc.so.6 -l:libdl.so.2
 ) || { rm -rf "$build"; die "shim compile/link failed."; }
 install -m644 "$build/libclaude-resolvfix.so" "$SHIM"
 rm -rf "$build"
