@@ -161,6 +161,10 @@ if [ -L "$LOCAL_LINK" ] || [ ! -e "$LOCAL_LINK" ]; then
   fi
 fi
 
+# Sign-in pages: Claude Code only looks for a browser opener in system folders, which Termux does not have, so it never opens one. BROWSER is asked first.
+if [ -z "${BROWSER:-}" ] && command -v termux-open-url >/dev/null 2>&1; then
+  BROWSER=$(command -v termux-open-url); export BROWSER
+fi
 unset LD_PRELOAD
 RESOLV="$PREFIX/etc/resolv.conf"
 SHIM="$PREFIX/lib/claude-resolvfix.so"
