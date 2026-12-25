@@ -33,6 +33,13 @@ case "$(uname -m)" in
   *) die "arm64/aarch64 only (found '$(uname -m)'): the Claude binary, glibc and shim are all arm64." ;;
 esac
 
+# Termux from Google Play installs from termux.net, which has no glibc packages.
+play=0; case "${TERMUX_VERSION:-}" in googleplay*) play=1;; esac
+if grep -qsE '^[^#]*://termux\.net' "$PREFIX/etc/apt/sources.list" "$PREFIX"/etc/apt/sources.list.d/*; then play=1; fi
+if [ "$play" = 1 ]; then die "this is Termux from Google Play (or a very old Termux). Its package source, termux.net, has no glibc, and this port needs glibc.
+  Use Termux from https://f-droid.org/packages/com.termux/ or https://github.com/termux/termux-app/releases
+  You have to uninstall the Google Play version first. That deletes everything in your Termux home folder, so back it up."; fi
+
 # Resolve the source dir. When piped via `curl | bash` the sibling files aren't
 # on disk, so stage claude + fix_resolv.c from the repo into a temp dir.
 SRC_DIR="$(cd "$(dirname "$0")" 2>/dev/null && pwd || true)"
@@ -53,7 +60,11 @@ pkg install -y clang curl jq >/dev/null || die "pkg install (clang/curl/jq) fail
 # 2) glibc runtime + patchelf + binutils -------------------------------------
 if [ ! -f "$GLIBC_LD" ] || [ ! -x "$GL/bin/patchelf" ] || [ ! -x "$GL/bin/ld" ]; then
   say "Enabling the Termux glibc repository…"
-  pkg install -y glibc-repo >/dev/null || die "could not install glibc-repo."
+  pkg install -y glibc-repo >/dev/null || {
+    say "glibc-repo not found. Refreshing the package lists and trying once more…"
+    pkg update -y || true
+    pkg install -y glibc-repo >/dev/null || die "glibc-repo still not found. Run termux-change-repo, pick another mirror, then run this again."
+  }
   pkg update -y >/dev/null 2>&1 || true
   say "Installing glibc runtime, patchelf-glibc, binutils-glibc…"
   pkg install -y glibc patchelf-glibc binutils-glibc >/dev/null || die "glibc package install failed."

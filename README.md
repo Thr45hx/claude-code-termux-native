@@ -16,7 +16,7 @@ Asked how it's running, Claude reads its own launcher on-device (Android 17, Pix
 
 ## Requirements
 
-- Termux on an **aarch64 / arm64** device
+- Termux on an **aarch64 / arm64** device from [F-Droid](https://f-droid.org/packages/com.termux/) or [GitHub](https://github.com/termux/termux-app/releases). The Google Play version doesn't work yet: its package source has no glibc
 - Internet on first run (downloads the official Claude Code binary)
 
 ## Install
